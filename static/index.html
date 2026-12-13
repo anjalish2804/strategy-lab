@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>Strategy Lab</title>
+<script>
+  /* entrance choreography gate: header items stay hidden until the first page has rendered */
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.documentElement.classList.add("motion-pending");
+    window.__motionFallback = setTimeout(function () { document.documentElement.classList.remove("motion-pending"); }, 12000);
+  }
+</script>
+<link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- ============ APP ============ -->
+<main class="viewport" id="app">
+  <section class="screen" id="screen">
+    <header class="header" id="header">
+      <div class="header-bg" aria-hidden="true"></div>
+      <a class="brand" href="#/" aria-label="Strategy Lab home">
+        <svg viewBox="0 0 25 25" aria-hidden="true">
+          <defs><clipPath id="logo-disc"><circle cx="12.5" cy="12.5" r="12.5"/></clipPath></defs>
+          <g clip-path="url(#logo-disc)">
+            <rect width="25" height="25" fill="#efe9ed"/>
+            <path d="M0 18 L6.5 18 L9 13 L12 21 L16.2 4.5 L19 15 L25 15 L25 25 L0 25 Z" fill="#14060d"/>
+            <path d="M9 13 L12 21 L10.4 25 L6.5 18 Z" fill="#6e5866"/>
+            <path d="M16.2 4.5 L19 15 L17.6 15 L15.4 9.2 Z" fill="#faf7f9"/>
+            <path d="M19 15 L25 15 L25 19 L21 19 Z" fill="#0b0408"/>
+          </g>
+        </svg>
+      </a>
+      <div class="header-actions" id="tablet-navigation">
+        <nav class="nav" aria-label="Main">
+          <a href="#/" data-nav="home">Dashboard</a>
+          <a href="#/new" data-nav="new">New Portfolio</a>
+          <a href="#/" data-nav="latest" id="nav-latest">Latest Results</a>
+        </nav>
+        <div class="time-panel" id="time-panel" data-tp="panel">
+          <span class="tp-label" id="tp-label" data-tp="label">[Market data]</span>
+          <span class="tp-value" id="tp-value" data-tp="value">Connecting&hellip;</span>
+          <span class="tp-bar"><i id="tp-bar" data-tp="bar"></i></span>
+        </div>
+        <button class="sign-up js-refresh" id="refresh-btn" title="Download the latest prices and results"><span>Refresh</span></button>
+      </div>
+      <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="tablet-navigation">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><line class="l1" x1="3" y1="6.5" x2="17" y2="6.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><line class="l2" x1="3" y1="13.5" x2="17" y2="13.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div id="view"></div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script src="/static/js/liquidglass.js"></script>
+<script src="/static/js/charts.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>
