@@ -1,7 +1,7 @@
 /* Background + liquid glass, drawn on one WebGL canvas behind the page.
  *
  *  Pass 1 — particle field: ~90k points on a noisy, slowly turning shell (dark burgundy, additive).
- *           The cursor pushes and swirls nearby points; faster movement stirs harder.
+ *           The cursor gently pushes nearby points aside; kept subtle so it does not distract.
  *  Pass 2 — composite: shows the field, and inside every glass element refracts and blurs it.
  *
  * The glass model (edge / rim refraction, corner boost, ripple, Gaussian blur, tint, shape mask) is ported from
@@ -39,37 +39,37 @@
   void main() {
     vec3 d = normalize(a_seed.xyz);
     float t = u_time;
-    float ry = t * 0.025, c = cos(ry), s = sin(ry);
+    float ry = t * 0.010, c = cos(ry), s = sin(ry);
     d = vec3(c * d.x + s * d.z, d.y, -s * d.x + c * d.z);
     float c2 = cos(0.38), s2 = sin(0.38);
     d = vec3(d.x, c2 * d.y - s2 * d.z, s2 * d.y + c2 * d.z);
 
-    float n = fbm(d * 2.3 + vec3(0.0, 0.0, t * 0.035));         // large blotches / the dark bite
-    float n2 = fbm(d * 7.0 - vec3(t * 0.02, 0.0, t * 0.03));      // fine filaments
+    float n = fbm(d * 2.3 + vec3(0.0, 0.0, t * 0.012));         // large blotches / the dark bite
+    float n2 = fbm(d * 7.0 - vec3(t * 0.007, 0.0, t * 0.010));      // fine filaments
     float shell = 0.86 + 0.26 * (n - 0.5) + 0.07 * pow(a_seed.w, 4.0);
     vec3 pos = d * shell;
-    pos += 0.035 * n2 * vec3(sin(t * 0.21 + d.y * 6.0 + n * 9.0), cos(t * 0.17 + d.z * 5.0), sin(t * 0.13 + d.x * 7.0));
+    pos += 0.010 * n2 * vec3(sin(t * 0.10 + d.y * 6.0 + n * 9.0), cos(t * 0.08 + d.z * 5.0), sin(t * 0.06 + d.x * 7.0));
 
     float depth = pos.z + 2.7;                                    // pos.z < 0 is towards the viewer
     vec2 sp = pos.xy * (2.7 / depth);
     vec2 px = u_center + vec2(sp.x, -sp.y) * u_radius;
 
-    // cursor: push out and swirl
-    vec2 dm = px - u_mouse; float L = length(dm); float R = 230.0 + 120.0 * u_force;
-    float f = 1.0 - smoothstep(0.0, R, L);
+    // cursor: a gentle push (calmed down so it does not distract)
+    vec2 dm = px - u_mouse; float L = length(dm); float R = 380.0 + 70.0 * u_force;
+    float q = L / R; float f = exp(-2.2 * q * q) * (1.0 - smoothstep(0.6, 1.0, q));   // wide, feathered falloff that melts into the field
     vec2 dir = dm / (L + 0.001);
-    px += dir * f * f * (26.0 + 120.0 * u_force) + vec2(-dir.y, dir.x) * f * u_force * 70.0;
+    px += dir * f * (3.0 + 8.0 * u_force) + vec2(-dir.y, dir.x) * f * u_force * 14.0;
 
     float closeness = -pos.z / shell;                              // 1 = facing the viewer
     float front = smoothstep(-0.15, 0.95, closeness);
     float density = smoothstep(0.30, 0.60, n) * (0.5 + 0.5 * smoothstep(0.25, 0.65, n2));
     float b = density * (1.0 - 0.8 * front) * (0.6 + 0.6 * a_seed.w);
-    v_hot = f * (0.35 + u_force);
-    v_b = b + v_hot * 0.25 * density;
+    v_hot = f * (0.04 + 0.08 * u_force);
+    v_b = b * (1.0 + v_hot * 0.6);                                 // lift existing dots a little; never light up empty space
     if (v_b < 0.015) { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); gl_PointSize = 0.0; return; }
     gl_Position = vec4(px / u_res * 2.0 - 1.0, 0.0, 1.0);
     gl_Position.y = -gl_Position.y;
-    gl_PointSize = (0.85 + 1.5 * a_seed.w * a_seed.w + f * 1.2) * u_scale;
+    gl_PointSize = (0.85 + 1.5 * a_seed.w * a_seed.w + f * 0.15) * u_scale;
   }`;
   const PFS = `
   precision mediump float;
@@ -77,10 +77,10 @@
   void main() {
     vec2 c = gl_PointCoord - 0.5;
     float a = 1.0 - smoothstep(0.18, 0.5, length(c));
-    vec3 deep = vec3(0.30, 0.03, 0.12), rose = vec3(0.86, 0.36, 0.55), pale = vec3(1.0, 0.86, 0.92);
+    vec3 deep = vec3(0.30, 0.03, 0.12), rose = vec3(0.80, 0.32, 0.50), pale = vec3(0.92, 0.72, 0.82);
     vec3 col = mix(deep, rose, smoothstep(0.05, 0.55, v_b));
-    col = mix(col, pale, smoothstep(0.55, 1.0, v_b + v_hot * 0.4));
-    gl_FragColor = vec4(col * min(1.0, v_b * 1.5) * a, 1.0);
+    col = mix(col, pale, smoothstep(0.55, 1.0, v_b));
+    gl_FragColor = vec4(col * min(1.0, v_b * 1.5) * a * 0.45, 1.0);   // 0.45 = dot opacity (kept low so the background stays quiet)
   }`;
 
   /* ---------- pass 2: composite + glass ---------- */
@@ -150,7 +150,7 @@
       g += vec3(1.0, 0.82, 0.9) * rimI * (0.16 + 0.36 * light);
       // cursor glow on the glass under the pointer
       float md = length(p - u_mouse) / u_scale;
-      g += vec3(0.85, 0.35, 0.55) * 0.10 * exp(-md * md / 28800.0);
+      g += vec3(0.85, 0.35, 0.55) * 0.025 * exp(-md * md / 70000.0);
       col = mix(col, g, mask);
     }
     gl_FragColor = vec4(col, 1.0);
@@ -254,7 +254,7 @@
     addEventListener("pointermove", (e) => {
       const now = performance.now(), dt = Math.max(8, now - mouse.lt);
       const speed = Math.hypot(e.clientX - mouse.lx, e.clientY - mouse.ly) / dt; // px per ms
-      if (mouse.lt) mouse.force = Math.min(1, Math.max(mouse.force, speed / 2.2));
+      if (mouse.lt) mouse.force = Math.min(0.6, Math.max(mouse.force, speed / 4));
       if (mouse.tx < -9000) { mouse.x = e.clientX; mouse.y = e.clientY; }
       mouse.tx = e.clientX; mouse.ty = e.clientY; mouse.lx = e.clientX; mouse.ly = e.clientY; mouse.lt = now;
     }, { passive: true });
@@ -285,8 +285,8 @@
     function frame(now) {
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       if (!still) t += dt;
-      if (mouse.tx > -9000) { mouse.x += (mouse.tx - mouse.x) * 0.18; mouse.y += (mouse.ty - mouse.y) * 0.18; }
-      mouse.force *= 0.955;
+      if (mouse.tx > -9000) { mouse.x += (mouse.tx - mouse.x) * 0.07; mouse.y += (mouse.ty - mouse.y) * 0.07; }
+      mouse.force *= 0.93;
       const W = innerWidth, H = innerHeight;
 
       // pass 1: particles → texture

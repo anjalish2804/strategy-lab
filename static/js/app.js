@@ -154,7 +154,7 @@
   async function dashboard() {
     shell("home", false);
     $("#screen").classList.add("home");
-    const brand = $("#header .brand") ? $("#header .brand").outerHTML : "";
+    const brand = $("#header .brand") ? `<span class="brand" aria-hidden="true" style="cursor:default">${$("#header .brand").innerHTML}</span>` : "";   // logo only, not a link
     const card = (i, key, title, desc, art, delay, extra = "") => `
       <a class="page-card ${extra}" href="${key}" data-card style="animation-delay:${delay}ms">
         <div class="pc-head"><span class="tag">[${pad2(i)}]</span><span class="pc-go">${goIcon}</span></div>

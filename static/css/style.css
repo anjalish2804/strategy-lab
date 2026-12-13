@@ -568,3 +568,7 @@ body{font-size:13px;letter-spacing:.01em}
 .cm-close:hover{border-color:var(--accent)}
 .cm-body .sec-h{padding-right:44px}
 @media (max-width:619px){.checks-fab{right:16px;bottom:16px}.cm-card{padding:20px 16px}.cm-body .checks{grid-template-columns:1fr}}
+
+/* New Portfolio card: bars hold still and only animate while the card is hovered or focused */
+.pc-bars i{animation-play-state:paused}
+.page-card:hover .pc-bars i,.page-card:focus-visible .pc-bars i{animation-play-state:running}
