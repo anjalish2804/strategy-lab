@@ -55,16 +55,16 @@
     vec2 px = u_center + vec2(sp.x, -sp.y) * u_radius;
 
     // cursor: a gentle push (calmed down so it does not distract)
-    vec2 dm = px - u_mouse; float L = length(dm); float R = 380.0 + 70.0 * u_force;
-    float q = L / R; float f = exp(-2.2 * q * q) * (1.0 - smoothstep(0.6, 1.0, q));   // wide, feathered falloff that melts into the field
+    vec2 dm = px - u_mouse; float L = length(dm); float R = 475.0 + 90.0 * u_force;   // wider reach so the fainter spotlight still looks as big as before
+    float q = L / R; float f = exp(-1.1 * q * q) * (1.0 - smoothstep(0.55, 1.0, q));   // wide, feathered falloff that melts into the field
     vec2 dir = dm / (L + 0.001);
-    px += dir * f * (3.0 + 8.0 * u_force) + vec2(-dir.y, dir.x) * f * u_force * 14.0;
+    px += dir * f * (4.0 + 12.0 * u_force) + vec2(-dir.y, dir.x) * f * u_force * 14.0;
 
     float closeness = -pos.z / shell;                              // 1 = facing the viewer
     float front = smoothstep(-0.15, 0.95, closeness);
     float density = smoothstep(0.30, 0.60, n) * (0.5 + 0.5 * smoothstep(0.25, 0.65, n2));
     float b = density * (1.0 - 0.8 * front) * (0.6 + 0.6 * a_seed.w);
-    v_hot = f * (0.04 + 0.08 * u_force);
+    v_hot = f * (0.06 + 0.12 * u_force);
     v_b = b * (1.0 + v_hot * 0.6);                                 // lift existing dots a little; never light up empty space
     if (v_b < 0.015) { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); gl_PointSize = 0.0; return; }
     gl_Position = vec4(px / u_res * 2.0 - 1.0, 0.0, 1.0);
@@ -80,7 +80,7 @@
     vec3 deep = vec3(0.30, 0.03, 0.12), rose = vec3(0.80, 0.32, 0.50), pale = vec3(0.92, 0.72, 0.82);
     vec3 col = mix(deep, rose, smoothstep(0.05, 0.55, v_b));
     col = mix(col, pale, smoothstep(0.55, 1.0, v_b));
-    gl_FragColor = vec4(col * min(1.0, v_b * 1.5) * a * 0.45, 1.0);   // 0.45 = dot opacity (kept low so the background stays quiet)
+    gl_FragColor = vec4(col * min(1.0, v_b * 1.5) * a * 0.45 * (1.0 + v_hot * 4.0), 1.0);   // spotlight lift applied after the brightness cap so it actually shows   // 0.45 = dot opacity (kept low so the background stays quiet)
   }`;
 
   /* ---------- pass 2: composite + glass ---------- */
@@ -150,7 +150,7 @@
       g += vec3(1.0, 0.82, 0.9) * rimI * (0.16 + 0.36 * light);
       // cursor glow on the glass under the pointer
       float md = length(p - u_mouse) / u_scale;
-      g += vec3(0.85, 0.35, 0.55) * 0.025 * exp(-md * md / 70000.0);
+      g += vec3(0.85, 0.35, 0.55) * 0.04 * exp(-md * md / 70000.0);
       col = mix(col, g, mask);
     }
     gl_FragColor = vec4(col, 1.0);
